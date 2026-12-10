@@ -1,0 +1,69 @@
+"""Gradio web UI. Talks to the FastAPI service - it never loads the model itself."""
+import gradio as gr
+import requests
+
+from .config import settings
+
+HEADERS = {"X-API-Key": settings.api_key} if settings.api_key else {}
+
+EXAMPLES = [
+    "How do I block my lost debit card?",
+    "I want to activate my new credit card.",
+    "How can I check my account balance?",
+    "I want to close my savings account.",
+]
+
+
+def _to_messages(history):
+    """Accept both Gradio history formats (list of dicts, or list of [user, bot] pairs)."""
+    msgs = []
+    for item in history or []:
+        if isinstance(item, dict):
+            content = item.get("content")
+            if isinstance(content, str) and item.get("role") in ("user", "assistant"):
+                msgs.append({"role": item["role"], "content": content})
+        elif isinstance(item, (list, tuple)) and len(item) == 2:
+            user, bot = item
+            if user:
+                msgs.append({"role": "user", "content": str(user)})
+            if bot:
+                msgs.append({"role": "assistant", "content": str(bot)})
+    return msgs
+
+
+def chat(message, history):
+    try:
+        r = requests.post(
+            f"{settings.api_url}/generate",
+            json={"message": message, "history": _to_messages(history)},
+            headers=HEADERS,
+            timeout=180,
+        )
+    except requests.exceptions.ConnectionError:
+        return "Cannot reach the API. Start it first: python -m app.api"
+    except requests.exceptions.Timeout:
+        return "The model took too long to answer. Please try again."
+
+    if r.status_code != 200:
+        detail = r.json().get("detail", r.text) if r.headers.get("content-type", "").startswith("application/json") else r.text
+        return f"Error {r.status_code}: {detail}"
+
+    data = r.json()
+    reply = data["response"]
+    if data.get("pii_detected"):
+        reply += f"\n\n_(Privacy note: possible {', '.join(data['pii_detected'])} was masked before processing.)_"
+    return reply
+
+
+demo = gr.ChatInterface(
+    fn=chat,
+    title="Bank Assistant - Offline Demo",
+    description=(
+        "Small language model fine-tuned on synthetic retail-banking data, running locally "
+        "(no data leaves this machine). Demo only - do not enter real customer details."
+    ),
+    examples=EXAMPLES,
+)
+
+if __name__ == "__main__":
+    demo.launch(server_name=settings.ui_host, server_port=settings.ui_port)
