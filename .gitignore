@@ -222,5 +222,7 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-models
+
 .env
+ui.py2.txt
+ui.py.txt
