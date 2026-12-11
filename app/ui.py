@@ -84,19 +84,21 @@ CUSTOM_CSS = """
 html, body {
     margin: 0 !important;
     padding: 0 !important;
-    height: 100dvh !important;
-    overflow: hidden !important;
+    min-height: 100dvh !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
     background: linear-gradient(180deg, #F8F7FD 0%, #F4F1FF 100%) !important;
 }
 
 .gradio-container {
     max-width: 1400px !important;
-    height: 100dvh !important;
+    min-height: 100dvh !important;
+    height: auto !important;
     margin: 0 auto !important;
     padding: 14px 18px !important;
     display: flex !important;
     flex-direction: column !important;
-    overflow: hidden !important;
+    overflow: visible !important;
     box-sizing: border-box !important;
     background: transparent !important;
 }
